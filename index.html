@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Detective Mission - Geometry Master</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #f0f4f8; }
+        .card { transition: all 0.3s ease; }
+        .nav-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .hidden-screen { display: none; }
+        .explanation-box { animation: slideIn 0.4s ease-out; }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        input[type="radio"]:checked + span { background-color: #1e3a8a; color: white; border-color: #1e3a8a; }
+        .gender-female input[type="radio"]:checked + span { background-color: #be185d; border-color: #be185d; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- LANGUAGE TOGGLE -->
+    <div class="fixed top-4 right-4 z-50">
+        <button onclick="toggleLanguage()" class="bg-white border-2 border-blue-900 px-4 py-2 rounded-full font-bold text-blue-900 hover:bg-blue-50 shadow-md flex items-center gap-2">
+            <span id="lang-text">ID / EN</span>
+        </button>
+    </div>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="max-w-md w-full bg-white rounded-3xl shadow-2xl p-8 border-b-8 border-blue-900">
+        <h1 id="ui-title" class="text-3xl font-bold text-blue-900 mb-2 text-center">Mission: Geometry</h1>
+        <p id="ui-welcome" class="text-gray-600 mb-8 text-center">Unlock 25 mysteries of 2D shapes!</p>
+        
+        <div class="space-y-4 mb-8">
+            <div>
+                <label id="ui-label-name" class="block text-sm font-bold text-slate-700 mb-1">Detective Name</label>
+                <input type="text" id="input-name" placeholder="Enter name..." class="w-full p-3 rounded-xl border-2 border-slate-200 focus:border-blue-900 transition-all">
+            </div>
+            <div>
+                <label id="ui-label-gender" class="block text-sm font-bold text-slate-700 mb-1">Gender</label>
+                <div class="flex gap-4">
+                    <label class="flex-1 cursor-pointer">
+                        <input type="radio" name="gender" value="Laki-laki" class="hidden" checked>
+                        <span class="block text-center p-3 rounded-xl border-2 border-slate-200 font-semibold text-slate-600 transition-all">Male</span>
+                    </label>
+                    <label class="flex-1 cursor-pointer gender-female">
+                        <input type="radio" name="gender" value="Perempuan" class="hidden">
+                        <span class="block text-center p-3 rounded-xl border-2 border-slate-200 font-semibold text-slate-600 transition-all">Female</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+        <button onclick="startGame()" id="ui-btn-start" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-4 rounded-2xl shadow-lg transition-colors">Start Mission</button>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="game-screen" class="max-w-3xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden hidden-screen">
+        <div class="bg-blue-900 p-6 text-white flex justify-between items-center">
+            <div>
+                <span id="player-greeting" class="text-xs font-bold uppercase tracking-widest text-blue-300">DETECTIVE</span>
+                <h2 id="question-category" class="text-xl font-bold">Category</h2>
+            </div>
+            <div class="text-right">
+                <span class="block text-xs opacity-75 text-emerald-300" id="level-tag">Level</span>
+                <span id="question-number" class="text-xl font-bold">1 / 25</span>
+            </div>
+        </div>
+        <div class="w-full h-2 bg-gray-200"><div id="progress" class="h-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div></div>
+        <div class="p-8">
+            <div id="retry-alert" class="hidden mb-4 p-3 bg-orange-100 text-orange-700 rounded-xl text-center font-bold text-sm">⚠️ <span id="ui-retry-text">Incorrect! 1 more chance.</span></div>
+            <p id="question-text" class="text-xl text-slate-800 font-semibold mb-6">Loading...</p>
+            <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+            <div id="pembahasan-container" class="hidden mb-6">
+                <div id="feedback-pill" class="inline-block px-4 py-1 rounded-full text-sm font-bold mb-2"></div>
+                <div class="explanation-box bg-slate-50 border-l-4 border-blue-500 p-4 rounded-r-xl">
+                    <h4 id="ui-analysis-title" class="font-bold text-blue-900 mb-1">🔍 Analysis:</h4>
+                    <p id="explanation-text" class="text-slate-600 text-sm leading-relaxed"></p>
+                </div>
+            </div>
+            <div class="flex justify-between items-center border-t pt-6">
+                <button id="prev-btn" onclick="goToPrev()" class="nav-btn px-6 py-2 rounded-xl border-2 border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition-all">Back</button>
+                <button id="next-btn" onclick="goToNext()" class="nav-btn px-6 py-2 rounded-xl bg-blue-900 text-white font-bold hover:bg-blue-800 transition-all">Next</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULT SCREEN -->
+    <div id="result-screen" class="max-w-md w-full bg-white rounded-3xl shadow-2xl p-10 text-center hidden-screen">
+        <h2 id="ui-result-title" class="text-3xl font-bold text-blue-900 mb-4">Mission Complete!</h2>
+        <div class="bg-blue-50 rounded-2xl p-6 mb-8 flex justify-around items-center">
+            <div><span id="ui-score-label" class="block text-xs font-bold text-blue-800">SCORE</span><span id="final-score" class="text-4xl font-black text-blue-900">0</span></div>
+            <div class="h-12 w-px bg-blue-200"></div>
+            <div><span id="ui-accuracy-label" class="block text-xs font-bold text-blue-800">ACCURACY</span><span id="final-accuracy" class="text-4xl font-black text-blue-900">0%</span></div>
+        </div>
+        <p class="text-gray-600 mb-8" id="final-message">Well done!</p>
+        <button onclick="location.reload()" id="ui-btn-restart" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-4 rounded-2xl shadow-lg transition-colors">Play Again</button>
+    </div>
+
+    <script>
+        let playerName = "";
+        let playerGender = "";
+        let currentLang = 'en';
+        let attemptsCount = 0;
+        let userAnswers = [];
+        let currentQuestion = 0;
+        let wrongChoices = [];
+
+        const questions = [
+            // PART 1: PROPERTIES (1-8)
+            {
+                level: { en: "Easy", id: "Mudah" },
+                category: { en: "Properties", id: "Sifat Bangun" },
+                text: { en: "A quadrilateral with 4 equal sides and 4 right angles is a...", id: "Bangun datar dengan 4 sisi sama panjang dan 4 sudut siku-siku adalah..." },
+                options: [{ en: "Rectangle", id: "Persegi Panjang" }, { en: "Square", id: "Persegi" }, { en: "Rhombus", id: "Belah Ketupat" }, { en: "Trapezoid", id: "Trapesium" }],
+                correct: 1,
+                pembahasan: { en: "A square is a special quadrilateral where all sides are equal and all angles are 90 degrees.", id: "Persegi adalah segi empat istimewa di mana semua sisi sama panjang dan semua sudutnya tepat 90 derajat." }
+            },
+            {
+                level: { en: "Easy", id: "Mudah" },
+                category: { en: "Angles", id: "Sudut" },
+                text: { en: "What is the total sum of interior angles in a triangle?", id: "Berapakah jumlah seluruh sudut dalam pada sebuah segitiga?" },
+                options: [{ en: "90°", id: "90°" }, { en: "180°", id: "180°" }, { en: "360°", id: "360°" }, { en: "270°", id: "270°" }],
+                correct: 1,
+                pembahasan: { en: "The sum of angles in any triangle is always 180 degrees.", id: "Jumlah total derajat sudut di dalam segitiga apa pun selalu 180 derajat." }
+            },
+            {
+                level: { en: "Easy", id: "Mudah" },
+                category: { en: "Triangles", id: "Segitiga" },
+                text: { en: "A triangle with two equal sides and two equal angles is called...", id: "Segitiga yang memiliki dua sisi sama panjang dan dua sudut sama besar disebut..." },
+                options: [{ en: "Equilateral", id: "Sama Sisi" }, { en: "Isosceles", id: "Sama Kaki" }, { en: "Scalene", id: "Sembarang" }, { en: "Right-angled", id: "Siku-siku" }],
+                correct: 1,
+                pembahasan: { en: "Isosceles triangles have 2 sides of the same length.", id: "Segitiga sama kaki memiliki 2 sisi yang panjangnya sama." }
+            },
+            {
+                level: { en: "Medium", id: "Sedang" },
+                category: { en: "Quadrilaterals", id: "Segi Empat" },
+                text: { en: "Which shape has exactly one pair of parallel sides?", id: "Bangun mana yang memiliki tepat sepasang sisi sejajar?" },
+                options: [{ en: "Square", id: "Persegi" }, { en: "Parallelogram", id: "Jajar Genjang" }, { en: "Trapezoid", id: "Trapesium" }, { en: "Kite", id: "Layang-layang" }],
+                correct: 2,
+                pembahasan: { en: "A trapezoid is defined by having only one pair of parallel sides.", id: "Trapesium didefinisikan sebagai bangun yang hanya memiliki satu pasang sisi sejajar." }
+            },
+            {
+                level: { en: "Medium", id: "Sedang" },
+                category: { en: "Diagonals", id: "Diagonal" },
+                text: { en: "A shape where diagonals are perpendicular but adjacent sides are not necessarily equal?", id: "Bangun yang diagonalnya tegak lurus tapi sisi berdekatannya tidak harus sama panjang?" },
+                options: [{ en: "Square", id: "Persegi" }, { en: "Rectangle", id: "Persegi Panjang" }, { en: "Rhombus", id: "Belah Ketupat" }, { en: "Layang-layang", id: "Layang-layang" }],
+                correct: 3,
+                pembahasan: { en: "A kite has perpendicular diagonals, but only two pairs of adjacent sides are equal.", id: "Layang-layang memiliki diagonal tegak lurus, tapi hanya dua pasang sisi berdekatan yang sama panjang." }
+            },
+            {
+                level: { en: "Medium", id: "Sedang" },
+                category: { en: "Comparison", id: "Perbandingan" },
+                text: { en: "What is the main difference between a square and a rhombus?", id: "Apa perbedaan utama antara persegi dan belah ketupat?" },
+                options: [{ en: "Side length", id: "Panjang sisi" }, { en: "Number of sides", id: "Jumlah sisi" }, { en: "Angles", id: "Sudut" }, { en: "Diagonals", id: "Diagonal" }],
+                correct: 2,
+                pembahasan: { en: "A square must have 90 degree angles; a rhombus doesn't have to.", id: "Persegi wajib memiliki sudut 90 derajat; belah ketupat sudutnya bebas." }
+            },
+            {
+                level: { en: "Easy", id: "Mudah" },
+                category: { en: "Triangles", id: "Segitiga" },
+                text: { en: "A triangle with one angle exactly 90° is a...", id: "Segitiga dengan satu sudut tepat 90° disebut..." },
+                options: [{ en: "Acute", id: "Lancip" }, { en: "Obtuse", id: "Tumpul" }, { en: "Right-angled", id: "Siku-siku" }, { en: "Equilateral", id: "Sama Sisi" }],
+                correct: 2,
+                pembahasan: { en: "Right-angled triangles contain one 90 degree angle.", id: "Segitiga siku-siku memiliki satu sudut yang besarnya tepat 90 derajat." }
+            },
+            {
+                level: { en: "Medium", id: "Sedang" },
+                category: { en: "Quadrilaterals", id: "Segi Empat" },
+                text: { en: "Opposite sides are parallel and equal, but no right angles. This is a...", id: "Sisi berhadapan sejajar dan sama panjang, tapi tidak ada sudut siku-siku. Ini adalah..." },
+                options: [{ en: "Trapezoid", id: "Trapesium" }, { en: "Parallelogram", id: "Jajar Genjang" }, { en: "Square", id: "Persegi" }, { en: "Rectangle", id: "Persegi Panjang" }],
+                correct: 1,
+                pembahasan: { en: "A parallelogram has parallel opposite sides but oblique angles.", id: "Jajar genjang memiliki sisi berhadapan yang sejajar tapi sudutnya tidak siku-siku." }
+            },
+            // PART 2: PERIMETER (9-15)
+            {
+                level: { en: "Easy", id: "Mudah" },
+                category: { en: "Perimeter", id: "Keliling" },
+                text: { en: "A square has side 12 cm. Perimeter is?", id: "Persegi dengan sisi 12 cm. Kelilingnya adalah?" },
+                options: [{ en: "24 cm", id: "24 cm" }, { en: "36 cm", id: "36 cm" }, { en: "48 cm", id: "48 cm" }, { en: "144 cm", id: "144 cm" }],
+                correct: 2,
+                pembahasan: { en: "Perimeter = 4 x 12 = 48 cm.", id: "Keliling = 4 x 12 = 48 cm." }
+            },
+            {
+                level: { en: "Easy", id: "Mudah" },
+                category: { en: "Perimeter", id: "Keliling" },
+                text: { en: "Field 20m long, 15m wide. Total distance of one lap?", id: "Lapangan p=20m, l=15m. Jarak total satu putaran?" },
+                options: [{ en: "35 m", id: "35 m" }, { en: "70 m", id: "70 m" }, { en: "300 m", id: "300 m" }, { en: "50 m", id: "50 m" }],
+                correct: 1,
+                pembahasan: { en: "Perimeter = 2 x (20 + 15) = 70 m.", id: "Keliling = 2 x (20 + 15) = 70 m." }
+            },
+            {
+                level: { en: "Medium", id: "Sedang" },
+                category: { en: "Reverse Calculation", id: "Hitung Mundur" },
+                text: { en: "Equilateral triangle perimeter 45 cm. One side length?", id: "Keliling segitiga sama sisi 45 cm. Panjang satu sisinya?" },
+                options: [{ en: "15 cm", id: "15 cm" }, { en: "10 cm", id: "10 cm" }, { en: "9 cm", id: "9 cm" }, { en: "22.5 cm", id: "22.5 cm" }],
+                correct: 0,
+                pembahasan: { en: "Side = 45 / 3 = 15 cm.", id: "Sisi = 45 / 3 = 15 cm." }
+            },
+            {
+                level: { en: "Easy", id: "Mudah" },
+                category: { en: "Perimeter", id: "Keliling" },
+                text: { en: "Right triangle sides: 6 cm, 8 cm, 10 cm. Perimeter?", id: "Segitiga siku-siku sisi: 6 cm, 8 cm, 10 cm. Kelilingnya?" },
+                options: [{ en: "24 cm", id: "24 cm" }, { en: "14 cm", id: "14 cm" }, { en: "48 cm", id: "48 cm" }, { en: "20 cm", id: "20 cm" }],
+                correct: 0,
+                pembahasan: { en: "Perimeter = 6 + 8 + 10 = 24 cm.", id: "Keliling = 6 + 8 + 10 = 24 cm." }
+            },
+            {
+                level: { en: "Medium", id: "Sedang" },
+                category: { en: "Perimeter", id: "Keliling" },
+                text: { en: "Parallelogram sides: 10 cm and 7 cm. Perimeter?", id: "Jajar genjang sisi: 10 cm dan 7 cm. Kelilingnya?" },
+                options: [{ en: "17 cm", id: "17 cm" }, { en: "34 cm", id: "34 cm" }, { en: "70 cm", id: "70 cm" }, { en: "40 cm", id: "40 cm" }],
+                correct: 1,
+                pembahasan: { en: "Perimeter = 2 x (10 + 7) = 34 cm.", id: "Keliling = 2 x (10 + 7) = 34 cm." }
+            },
+            {
+                level: { en: "Medium", id: "Sedang" },
+                category: { en: "Perimeter", id: "Keliling" },
+                text: { en: "Square perimeter 100 cm. Side length?", id: "Keliling persegi 100 cm. Panjang sisinya?" },
+                options: [{ en: "20 cm", id: "20 cm" }, { en: "25 cm", id: "25 cm" }, { en: "50 cm", id: "50 cm" }, { en: "10 cm", id: "10 cm" }],
+                correct: 1,
+                pembahasan: { en: "Side = 100 / 4 = 25 cm.", id: "Sisi = 100 / 4 = 25 cm." }
+            },
+            {
+                level: { en: "Hard", id: "Sulit" },
+                category: { en: "Trapezoid", id: "Trapesium" },
+                text: { en: "Isosceles trapezoid: Parallel sides 15m, 25m. Slanted side 12m. Perimeter?", id: "Trapesium sama kaki: Sisi sejajar 15m, 25m. Sisi miring 12m. Keliling?" },
+                options: [{ en: "52 m", id: "52 m" }, { en: "64 m", id: "64 m" }, { en: "40 m", id: "40 m" }, { en: "76 m", id: "76 m" }],
+                correct: 1,
+                pembahasan: { en: "Perimeter = 15 + 25 + 12 + 12 = 64 m.", id: "Keliling = 15 + 25 + 12 + 12 = 64 m." }
+            },
+            // PART 3: AREA (16-21)
+            {
+                level: { en: "Easy", id: "Mudah" },
+                category: { en: "Area", id: "Luas" },
+                text: { en: "Area of a square with side 9 cm?", id: "Luas persegi dengan sisi 9 cm?" },
+                options: [{ en: "18 cm²", id: "18 cm²" }, { en: "36 cm²", id: "36 cm²" }, { en: "81 cm²", id: "81 cm²" }, { en: "27 cm²", id: "27 cm²" }],
+                correct: 2,
+                pembahasan: { en: "Area = 9 x 9 = 81 cm².", id: "Luas = 9 x 9 = 81 cm²." }
+            },
+            {
+                level: { en: "Medium", id: "Sedang" },
+                category: { en: "Area", id: "Luas" },
+                text: { en: "Floor 8m x 6m. How many 1m x 1m tiles needed?", id: "Lantai 8m x 6m. Berapa banyak ubin 1m x 1m diperlukan?" },
+                options: [{ en: "14", id: "14" }, { en: "48", id: "48" }, { en: "24", id: "24" }, { en: "64", id: "64" }],
+                correct: 1,
+                pembahasan: { en: "Area = 8 x 6 = 48 sqm. Tiles needed = 48.", id: "Luas = 8 x 6 = 48 m². Ubin yang dibutuhkan = 48." }
+            },
+            {
+                level: { en: "Easy", id: "Mudah" },
+                category: { en: "Triangle Area", id: "Luas Segitiga" },
+                text: { en: "Triangle: Base 14 cm, Height 5 cm. Area?", id: "Segitiga: Alas 14 cm, Tinggi 5 cm. Luas?" },
+                options: [{ en: "70 cm²", id: "70 cm²" }, { en: "35 cm²", id: "35 cm²" }, { en: "19 cm²", id: "19 cm²" }, { en: "28 cm²", id: "28 cm²" }],
+                correct: 1,
+                pembahasan: { en: "Area = (14 x 5) / 2 = 35 cm².", id: "Luas = (14 x 5) / 2 = 35 cm²." }
+            },
+            {
+                level: { en: "Medium", id: "Sedang" },
+                category: { en: "Area", id: "Luas" },
+                text: { en: "Rectangle Area 60 cm², Length 12 cm. Width?", id: "Luas persegi panjang 60 cm², Panjang 12 cm. Lebar?" },
+                options: [{ en: "5 cm", id: "5 cm" }, { en: "10 cm", id: "10 cm" }, { en: "48 cm", id: "48 cm" }, { en: "6 cm", id: "6 cm" }],
+                correct: 0,
+                pembahasan: { en: "Width = 60 / 12 = 5 cm.", id: "Lebar = 60 / 12 = 5 cm." }
+            },
+            {
+                level: { en: "Medium", id: "Sedang" },
+                category: { en: "Triangle Area", id: "Luas Segitiga" },
+                text: { en: "Triangle Area 20 cm², Height 8 cm. Base?", id: "Luas segitiga 20 cm², Tinggi 8 cm. Alas?" },
+                options: [{ en: "5 cm", id: "5 cm" }, { en: "10 cm", id: "10 cm" }, { en: "2.5 cm", id: "2.5 cm" }, { en: "4 cm", id: "4 cm" }],
+                correct: 0,
+                pembahasan: { en: "Base = (2 x 20) / 8 = 5 cm.", id: "Alas = (2 x 20) / 8 = 5 cm." }
+            },
+            {
+                level: { en: "Medium", id: "Sedang" },
+                category: { en: "Area", id: "Luas" },
+                text: { en: "Larger Area: Square (side 7) or Rectangle (10 x 5)?", id: "Mana yang lebih luas: Persegi (sisi 7) atau Persegi Panjang (10 x 5)?" },
+                options: [{ en: "Square", id: "Persegi" }, { en: "Rectangle", id: "Persegi Panjang" }, { en: "Same", id: "Sama saja" }, { en: "None", id: "Bukan keduanya" }],
+                correct: 1,
+                pembahasan: { en: "Square = 49 cm², Rectangle = 50 cm². Rectangle is larger.", id: "Persegi = 49 cm², Persegi Panjang = 50 cm². Persegi panjang lebih luas." }
+            },
+            // PART 4: CHALLENGE (22-25)
+            {
+                level: { en: "Hard", id: "Sulit" },
+                category: { en: "Mixed", id: "Campuran" },
+                text: { en: "Rectangle: Perimeter 40 cm, Length 14 cm. AREA?", id: "Persegi panjang: Keliling 40 cm, Panjang 14 cm. LUAS?" },
+                options: [{ en: "56 cm²", id: "56 cm²" }, { en: "84 cm²", id: "84 cm²" }, { en: "112 cm²", id: "112 cm²" }, { en: "70 cm²", id: "70 cm²" }],
+                correct: 1,
+                pembahasan: { en: "Width = (40/2) - 14 = 6. Area = 14 x 6 = 84 cm².", id: "Lebar = (40/2) - 14 = 6. Luas = 14 x 6 = 84 cm²." }
+            },
+            {
+                level: { en: "Hard", id: "Sulit" },
+                category: { en: "Real World", id: "Dunia Nyata" },
+                text: { en: "Wall 4m x 3m. Tiles are 20cm x 20cm squares. How many needed?", id: "Dinding 4m x 3m. Ubin persegi sisi 20cm. Berapa banyak dibutuhkan?" },
+                options: [{ en: "60", id: "60" }, { en: "300", id: "300" }, { en: "150", id: "150" }, { en: "600", id: "600" }],
+                correct: 1,
+                pembahasan: { en: "Wall = 120,000 cm². Tile = 400 cm². Total = 120,000 / 400 = 300.", id: "Dinding = 120.000 cm². Ubin = 400 cm². Total = 120.000 / 400 = 300 ubin." }
+            },
+            {
+                level: { en: "Hard", id: "Sulit" },
+                category: { en: "Concept", id: "Konsep" },
+                text: { en: "If side of a square is doubled, Area becomes how many times larger?", id: "Jika sisi persegi diperbesar 2x, Luasnya menjadi berapa kali lipat?" },
+                options: [{ en: "2", id: "2" }, { en: "4", id: "4" }, { en: "8", id: "8" }, { en: "Stay same", id: "Tetap sama" }],
+                correct: 1,
+                pembahasan: { en: "Area is squared: 2 x 2 = 4 times.", id: "Luas adalah kuadrat: 2 x 2 = 4 kali lipat." }
+            },
+            {
+                level: { en: "Hard", id: "Sulit" },
+                category: { en: "Compound", id: "Gabungan" },
+                text: { en: "Compound shape: Square (5cm side) + Rectangle (10cm x 5cm). Total Area?", id: "Bangun gabungan: Persegi (sisi 5cm) + Persegi Panjang (10cm x 5cm). Total Luas?" },
+                options: [{ en: "50 cm²", id: "50 cm²" }, { en: "25 cm²", id: "25 cm²" }, { en: "75 cm²", id: "75 cm²" }, { en: "100 cm²", id: "100 cm²" }],
+                correct: 2,
+                pembahasan: { en: "Area = (5 x 5) + (10 x 5) = 25 + 50 = 75 cm².", id: "Luas = (5 x 5) + (10 x 5) = 25 + 50 = 75 cm²." }
+            }
+        ];
+
+        const uiStrings = {
+            en: { title: "Mission: Geometry", welcome: "Unlock 25 mysteries of 2D shapes!", labelName: "Detective Name", labelGender: "Gender", male: "Male", female: "Female", btnStart: "Start Mission", greeting: "DETECTIVE", retry: "Incorrect! 1 more chance.", analysis: "🔍 Mission Analysis:", back: "Back", next: "Next", finish: "Finish Mission", resultTitle: "Mission Complete!", btnRestart: "Play Again", success: "SUCCESS!", fail: "INACCURATE", score: "Score", accuracy: "Accuracy", finalMsg: "Incredible, {name}! Geometry mastered." },
+            id: { title: "Misi: Bangun Datar", welcome: "Pecahkan 25 misteri bangun datar!", labelName: "Nama Detektif", labelGender: "Gender", male: "Laki-laki", female: "Perempuan", btnStart: "Mulai Misi", greeting: "DETEKTIF", retry: "Salah! 1 kesempatan lagi.", analysis: "🔍 Analisis Misi:", back: "Sebelumnya", next: "Selanjutnya", finish: "Selesaikan Misi", resultTitle: "Misi Selesai!", btnRestart: "Main Lagi", success: "BERHASIL!", fail: "KURANG AKURAT", score: "Skor", accuracy: "Akurasi", finalMsg: "Luar biasa, {name}! Bangun datar telah dikuasai." }
+        };
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'id' : 'en';
+            updateUIStrings();
+            if (document.getElementById('game-screen').offsetParent !== null) renderQuestion();
+        }
+
+        function updateUIStrings() {
+            const s = uiStrings[currentLang];
+            document.getElementById('ui-title').innerText = s.title;
+            document.getElementById('ui-welcome').innerText = s.welcome;
+            document.getElementById('ui-label-name').innerText = s.labelName;
+            document.getElementById('ui-label-gender').innerText = s.labelGender;
+            document.querySelectorAll('input[name="gender"] + span')[0].innerText = s.male;
+            document.querySelectorAll('input[name="gender"] + span')[1].innerText = s.female;
+            document.getElementById('ui-btn-start').innerText = s.btnStart;
+            document.getElementById('ui-retry-text').innerText = s.retry;
+            document.getElementById('ui-analysis-title').innerText = s.analysis;
+            document.getElementById('ui-result-title').innerText = s.resultTitle;
+            document.getElementById('ui-btn-restart').innerText = s.btnRestart;
+            document.getElementById('ui-score-label').innerText = s.score;
+            document.getElementById('ui-accuracy-label').innerText = s.accuracy;
+            if (playerName) document.getElementById('player-greeting').innerText = `${s.greeting} ${playerName.toUpperCase()}`;
+        }
+
+        function startGame() {
+            playerName = document.getElementById('input-name').value.trim();
+            if (!playerName) { alert(currentLang === 'en' ? "Enter name!" : "Masukkan nama!"); return; }
+            document.getElementById('start-screen').classList.add('hidden-screen');
+            document.getElementById('game-screen').classList.remove('hidden-screen');
+            updateUIStrings();
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentQuestion];
+            const s = uiStrings[currentLang];
+            document.getElementById('level-tag').innerText = q.level[currentLang];
+            document.getElementById('question-category').innerText = q.category[currentLang];
+            document.getElementById('question-text').innerText = q.text[currentLang].replace("{name}", playerName);
+            document.getElementById('question-number').innerText = `${currentQuestion + 1} / ${questions.length}`;
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = '';
+            const currentAnswer = userAnswers[currentQuestion];
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "card bg-white border-2 border-slate-200 p-5 rounded-2xl text-left font-semibold transition-all flex justify-between items-center";
+                if (currentAnswer !== undefined) {
+                    btn.disabled = true;
+                    if (index === q.correct) btn.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-700');
+                    else if (index === currentAnswer.choiceIndex && !currentAnswer.correct) btn.classList.add('bg-red-50', 'border-red-500', 'text-red-700');
+                } else {
+                    if (wrongChoices.includes(index)) { btn.disabled = true; btn.classList.add('bg-red-50', 'opacity-60'); }
+                    else { btn.classList.add('hover:border-blue-500', 'hover:bg-blue-50'); btn.onclick = () => checkAnswer(index); }
+                }
+                btn.innerHTML = `<span>${opt[currentLang]}</span>`;
+                optionsGrid.appendChild(btn);
+            });
+            const pembasahanContainer = document.getElementById('pembahasan-container');
+            const retryAlert = document.getElementById('retry-alert');
+            if (currentAnswer) {
+                pembasahanContainer.classList.remove('hidden');
+                retryAlert.classList.add('hidden');
+                const pill = document.getElementById('feedback-pill');
+                pill.innerText = currentAnswer.correct ? s.success : s.fail;
+                pill.className = `inline-block px-4 py-1 rounded-full text-xs font-bold mb-2 ${currentAnswer.correct ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`;
+                document.getElementById('explanation-text').innerText = q.pembahasan[currentLang];
+            } else {
+                pembasahanContainer.classList.add('hidden');
+                attemptsCount === 1 ? retryAlert.classList.remove('hidden') : retryAlert.classList.add('hidden');
+            }
+            document.getElementById('prev-btn').disabled = currentQuestion === 0;
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.innerText = currentQuestion === questions.length - 1 ? s.finish : s.next;
+            document.getElementById('progress').style.width = ((currentQuestion + 1) / questions.length * 100) + '%';
+        }
+
+        function checkAnswer(index) {
+            const q = questions[currentQuestion];
+            if (index === q.correct) {
+                userAnswers[currentQuestion] = { choiceIndex: index, correct: true, attempts: attemptsCount + 1 };
+                attemptsCount = 0; wrongChoices = []; renderQuestion();
+            } else {
+                if (attemptsCount === 0) { attemptsCount++; wrongChoices.push(index); renderQuestion(); }
+                else { userAnswers[currentQuestion] = { choiceIndex: index, correct: false, attempts: 2 }; attemptsCount = 0; wrongChoices = []; renderQuestion(); }
+            }
+        }
+
+        function goToNext() {
+            if (userAnswers[currentQuestion] === undefined) { alert("Answer first!"); return; }
+            if (currentQuestion < questions.length - 1) { currentQuestion++; attemptsCount = 0; wrongChoices = []; renderQuestion(); }
+            else showFinalResult();
+        }
+
+        function goToPrev() { if (currentQuestion > 0) { currentQuestion--; attemptsCount = 0; wrongChoices = []; renderQuestion(); } }
+
+        function showFinalResult() {
+            document.getElementById('game-screen').classList.add('hidden-screen');
+            document.getElementById('result-screen').classList.remove('hidden-screen');
+            let totalScore = 0, correctCount = 0;
+            userAnswers.forEach(ans => { if (ans && ans.correct) { correctCount++; totalScore += ans.attempts === 1 ? 100 : 50; } });
+            document.getElementById('final-score').innerText = totalScore;
+            document.getElementById('final-accuracy').innerText = Math.round((correctCount / questions.length) * 100) + '%';
+            document.getElementById('final-message').innerText = uiStrings[currentLang].finalMsg.replace("{name}", playerName);
+        }
+        updateUIStrings();
+    </script>
+</body>
+</html>
